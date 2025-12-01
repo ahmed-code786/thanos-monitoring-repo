@@ -1,0 +1,25 @@
+version: '2'
+
+networks:
+  sudowatch_watch-net:
+    driver: bridge
+
+services:
+  nginx-proxy:
+    image: jwilder/nginx-proxy:1.7.0
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/tmp/docker.sock
+      - /sudo/nginx/html:/usr/share/nginx/html
+      - /sudo/nginx/etc/certs:/etc/nginx/certs
+      - /sudo/nginx/etc/vhost.d:/etc/nginx/vhost.d
+      - /sudo/nginx/etc/htpasswd:/etc/nginx/htpasswd
+      - /etc/ssl/certs:/etc/ssl/certs
+    restart: unless-stopped
+    networks:
+      - sudowatch_watch-net
+    labels:
+      container_group: "sudowatch"

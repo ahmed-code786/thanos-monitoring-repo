@@ -1,0 +1,41 @@
+apiVersion: v1alpha1
+sts-region: ap-southeast-1
+discovery:
+  exportedTagsOnMetrics:
+    AWS/EC2:
+      - Name
+  jobs:
+    - type: AWS/EC2
+      regions:
+        - ap-southeast-1
+      searchTags:
+        - key: Monitoring
+          value: Active
+      metrics:
+        - name: CPUUtilization
+          statistics: [Average]
+          period: 300
+          length: 600
+        - name: DiskReadBytes
+          statistics: [Average]
+          period: 300
+          length: 600
+        - name: NetworkIn
+          statistics: [Average]
+          period: 300
+          length: 600
+
+    - type: AWS/CloudFront
+      regions:
+        - ap-southeast-1
+        - us-east-1
+        - me-central-1
+      metrics:
+        - name: Requests
+          statistics: [Sum]
+          period: 300
+          length: 600
+        - name: BytesDownloaded
+          statistics: [Average]
+          period: 300
+          length: 600

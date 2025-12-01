@@ -1,0 +1,76 @@
+---
+
+- name: Create Grafna configuration Directory
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: '472'
+    group: '1'
+  loop:
+    - /sudo/grafana/grafana_data
+    - /sudo/grafana/etc
+    - /sudo/grafana/etc/provisioning
+    - /sudo/grafana/etc/provisioning/notifiers
+    - /sudo/grafana/etc/provisioning/plugins
+    - /sudo/grafana/etc/provisioning/dashboards
+    - /sudo/grafana/etc/provisioning/datasources
+  tags:
+    - grafana
+
+- name: Create Grafana config file
+  template:
+    src: templates/grafana.ini.j2
+    dest: /sudo/grafana/etc/grafana.ini
+    mode: '0644'
+  notify:
+    - Restart grafana
+  tags:
+    - grafana
+
+- name: Copy provisioning data
+  copy:
+    src: files/grafana/provisioning
+    dest: /sudo/grafana/etc/
+    mode: '0644'
+    directory_mode: '0755'
+  tags:
+    - grafana
+
+- name: Copy Grafana compose file to remote
+  copy:
+    src: files/grafana_with_proxy.yml
+    dest: /srv/monitoring/sudowatch/grafana_with_proxy.yml
+    mode: '0644'
+
+- name: Copy Grafana compose file to remote
+  copy:
+    src: files/grafana_without_proxy.yml
+    dest: /srv/monitoring/sudowatch/grafana_without_proxy.yml
+    mode: '0644'
+
+- name: Create and start Grafana service
+  community.docker.docker_compose_v2:
+    project_src: /srv/monitoring/sudowatch
+    files: grafana_with_proxy.yml
+  tags:
+    - grafana
+  when:
+    - grafana_nginx_proxy
+
+- name: Create and start Grafana service
+  community.docker.docker_compose_v2:
+    project_src: /srv/monitoring/sudowatch
+    files: grafana_without_proxy.yml
+  tags:
+    - grafana
+  when:
+    - grafana_nginx_proxy != true
+
+
+
+# - name: Verify if the container is up
+#   assert:
+#     that:
+#       - "grafana.grafana.state.running"
+#   when: enable_grafana

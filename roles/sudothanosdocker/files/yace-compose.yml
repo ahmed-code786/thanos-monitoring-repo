@@ -1,0 +1,17 @@
+networks:
+  monitoring_monitoring-net:
+    external: true
+
+services:
+  yace:
+    image: prometheuscommunity/yet-another-cloudwatch-exporter:v0.62.1
+    container_name: yace
+    command:
+      - "--config.file=/config.yml"
+    ports:
+      - "5000:5000"
+    volumes:
+      - /sudo/yace/etc/config.yml:/config.yml
+    restart: unless-stopped
+    networks:
+      - monitoring_monitoring-net

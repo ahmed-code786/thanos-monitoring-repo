@@ -1,0 +1,24 @@
+ansible_user: ubuntu
+ansible_ssh_private_key_file: ~/.ssh/thanos-test-key.pem
+
+enable_yace: true
+grafana_nginx_proxy: true
+enable_alertmanager: true
+enable_nginx: true
+enable_cloudwatch_exporter: true
+nginx_lets_encrypt: false
+enable_pushgateway: true
+
+prometheus_targets:
+  - name: prometheus-1
+    self_target: "prometheus-1:9090"
+    sidecar: "thanos-sidecar-1:10902"
+  - name: prometheus-2
+    self_target: "prometheus-2:9090"
+    sidecar: "thanos-sidecar-2:10902"
+  - name: prometheus-3
+    self_target: "prometheus-3:9090"
+    sidecar: "thanos-sidecar-3:10902"
+  - name: prometheus-4
+    self_target: "prometheus-4:9090"
+    sidecar: "thanos-sidecar-4:10902"

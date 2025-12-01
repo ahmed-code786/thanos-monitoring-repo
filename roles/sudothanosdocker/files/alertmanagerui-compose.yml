@@ -1,0 +1,23 @@
+version: '2'
+
+networks:
+  sudowatch_watch-net:
+    driver: bridge
+
+services:
+  alertmanagerui:
+    image: lmierzwa/karma:v0.90
+    container_name: alertmanagerui
+    environment: "{{ alertmanagerui_environment }}"
+    volumes:
+      - /sudo/alertmanagerui/etc:/etc/alertmanagerui
+      - /etc/ssl/certs:/etc/ssl/certs
+    command:
+      - '--config.file=/etc/alertmanagerui/alertmanagerui.yml'
+    expose:
+      - 8080
+    restart: unless-stopped
+    networks:
+      - sudowatch_watch-net
+    labels:
+      container_group: "sudowatch"

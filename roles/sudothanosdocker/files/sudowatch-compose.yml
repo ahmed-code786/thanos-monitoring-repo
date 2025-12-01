@@ -1,0 +1,64 @@
+networks:
+  monitoring_monitoring-net:
+    external: true
+
+services:
+ # prometheus:
+ #   image: prom/prometheus:v2.24.0
+ #   container_name: prometheus
+ #   volumes:
+ #     - /sudo/prometheus/etc:/etc/prometheus
+ #     - /sudo/prometheus/prometheus_data:/prometheus
+ #   environment:
+ #     VIRTUAL_HOST: "{{ prom_host }}.{{ domain }}"
+ #     VIRTUAL_PORT: "9090"
+ #   command: "{{ prom_command }}"
+ #   restart: unless-stopped
+ #   expose:
+ #     - 9090
+ #   networks:
+ #     - watch-net
+ #   labels:
+ #     container_group: "sudowatch"
+
+  nodeexporter:
+    image: prom/node-exporter:v1.0.1
+    container_name: nodeexporter
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+      - /var/lib/node_exporter:/var/lib/node_exporter
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|etc)($$|/)'
+      - '--collector.systemd'
+      - '--collector.processes'
+      - '--collector.textfile.directory=/var/lib/node_exporter'
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    networks:
+      - monitoring_monitoring-net
+
+#  cadvisor:
+#    image: gcr.io/cadvisor/cadvisor:v0.38.6
+#    container_name: cadvisor
+#    volumes:
+#      - /:/rootfs:ro
+ #     - /var/run:/var/run:rw
+ #     - /sys:/sys:ro
+ #     - /var/lib/docker:/var/lib/docker:ro
+ #     - /cgroup:/cgroup:ro
+ #   restart: unless-stopped
+ #   command:
+ #     - '-housekeeping_interval=10s'
+ #     - '-docker_only=true'
+ #   expose:
+ #     - 8080
+ #   networks:
+ #     - watch-net
+ #   labels:
+ #     container_group: "sudowatch"

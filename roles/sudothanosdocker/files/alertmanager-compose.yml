@@ -1,0 +1,23 @@
+version: '2'
+
+networks:
+  sudowatch_watch-net:
+    driver: bridge
+
+services:
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: alertmanager
+    volumes:
+      - /sudo/alertmanager/etc:/etc/alertmanager
+      - /sudo/alertmanager/data:/var/lib/prometheus/alertmanager
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--web.external-url=http://localhost:9093"
+    ports:
+      - "9093:9093"
+    restart: unless-stopped
+    networks:
+      - sudowatch_watch-net
+    labels:
+      container_group: "sudowatch"

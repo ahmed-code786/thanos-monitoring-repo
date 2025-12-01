@@ -1,0 +1,263 @@
+---
+# Add Docker GPG key
+- name: Add Docker GPG key
+  ansible.builtin.apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+
+# Add Docker repo
+- name: Add Docker repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+    state: present
+    filename: docker
+
+# Update cache
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Ensure Sudowatch project directory exists
+  ansible.builtin.file:
+    path: /srv/monitoring/sudowatch
+    state: directory
+    mode: '0755'
+
+# Ensure Docker Compose plugin is installed
+- name: Install Docker Compose plugin (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name: docker-compose-plugin
+    state: present
+    update_cache: yes
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install Docker Compose plugin (RHEL/CentOS/Fedora)
+  ansible.builtin.dnf:
+    name: docker-compose-plugin
+    state: present
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Verify Docker Compose plugin is installed
+  ansible.builtin.command: docker compose version
+  register: compose_version
+  changed_when: false
+
+- name: Show Docker Compose version
+  ansible.builtin.debug:
+    var: compose_version.stdout
+
+- name: Copy Sudowatch Compose file
+  ansible.builtin.copy:
+    src: sudowatch-compose.yml
+    dest: /srv/monitoring/sudowatch/sudowatch-compose.yml
+    mode: '0644'
+
+# Your existing tasks follow here, e.g., deploying Sudowatch stack
+- name: Deploy Sudowatch stack
+  community.docker.docker_compose_v2:
+    project_src: /srv/monitoring/sudowatch
+    files:
+      - sudowatch-compose.yml
+    state: present
+
+#- name: Create Prometheus config file
+#  template:
+#    src: templates/prometheus.yml.j2
+#    dest: "/sudo/prometheus/etc/prometheus{{ item.id }}.yml"
+#    mode: '0644'
+#  loop:
+#    - { id: 1, prometheus_self_target: "prometheus-1:9090", thanos_sidecar: "thanos-sidecar-1:10902" }
+#    - { id: 2, prometheus_self_target: "prometheus-2:9090", thanos_sidecar: "thanos-sidecar-2:10902" }
+#    - { id: 3, prometheus_self_target: "prometheus-3:9090", thanos_sidecar: "thanos-sidecar-3:10902" }
+#    - { id: 4, prometheus_self_target: "prometheus-4:9090", thanos_sidecar: "thanos-sidecar-4:10902" }
+#  loop_control:
+#    label: "prometheus{{ item.id }}"
+#  vars:
+#    prometheus_self_target: "{{ item.prometheus_self_target }}"
+#    thanos_sidecar: "{{ item.thanos_sidecar }}"
+
+#- name: Create Prometheus config file
+#  template:
+#    src: templates/prometheus.yml.j2
+#    dest: "/sudo/prometheus/etc/prometheus{{ item.name }}.yml"
+#    mode: '0644'
+#  loop: "{{ prometheus_targets }}"
+#  loop_control:
+#    label: "{{ item.name }}"
+#  vars:
+#    prometheus_self_target: "{{ item.self_target }}"
+#    thanos_sidecar: "{{ item.sidecar }}"
+
+- name: Copy SUDO Watch Prometheus Alert Rules
+  copy:
+    src: files/sudowatch-prometheus.alerts
+    dest: /sudo/prometheus/etc/rules/sudowatch-prometheus.rules
+    mode: '0644'
+  tags:
+    - prometheus
+  notify: "Restart Prometheus"
+
+- name: Copy SUDO Watch Blackbox Alert Rules
+  copy:
+    src: files/sudowatch-blackbox-exporter.alerts
+    dest: /sudo/prometheus/etc/rules/sudowatch-blackbox.rules
+    mode: '0644'
+  tags:
+    - prometheus
+  notify: "Restart Prometheus"
+
+- name: Copy SUDO Watch Docker Alert Rules
+  copy:
+    src: files/sudowatch-docker.alerts
+    dest: /sudo/prometheus/etc/rules/sudowatch-docker.rules
+    mode: '0644'
+  tags:
+    - prometheus
+  notify: "Restart Prometheus"
+
+- name: Generate Node Alerts
+  prometheus_merge:
+    rules_path: files/sudowatch-node.alerts
+  register: node_alerts
+  tags:
+    - prometheus
+- debug: var=node_alerts
+- name: Create Custom Alert rules file
+  copy:
+    content: "{{ node_alerts }}"
+    dest: /tmp/ansible.rules
+    mode: '0644'
+  tags:
+    - prometheus
+# - name: Copy SUDO Watch Node Alert Rules
+#   copy:
+#     src: files/sudowatch-node.alerts
+#     dest: /sudo/prometheus/etc/rules/sudowatch-node.rules
+#     mode: '0644'
+#   tags:
+#     - prometheus
+#   notify: "Restart Prometheus"
+
+- name: Create Custom Alert rules file
+  template:
+    src: templates/alertrules.yml.j2
+    dest: /sudo/prometheus/etc/rules/ansible.rules
+    mode: '0644'
+  tags:
+    - prometheus
+  notify: "Restart Prometheus"
+
+    #- VIRTUAL_HOST={{ prom_host }}.{{ domain }}
+    #- VIRTUAL_PORT=9090
+
+- name: Create and start SUDO Watch services
+  community.docker.docker_compose_v2:
+    project_src: /srv/monitoring/sudowatch
+    project_name: sudowatch
+    files:
+      - sudowatch-compose.yml
+    state: present
+#    definition:
+#      version: '2'
+
+
+#      networks:
+#        watch-net:
+#          driver: bridge
+
+#      services:
+#        prometheus:
+#          image: prom/prometheus:v2.24.0
+#          container_name: prometheus
+#          volumes:
+#            - /sudo/prometheus/etc:/etc/prometheus
+#            - /sudo/prometheus/prometheus_data:/prometheus
+#        environment: "{{ prom_environment }}"
+#          ansible.builtin.command: "{{ prom_command }}"
+#          restart: unless-stopped
+#          expose:
+#            - 9090
+#          networks:
+#            - watch-net
+#          labels:
+#            container_group: "sudowatch"
+
+#        nodeexporter:
+#          image: prom/node-exporter:v1.0.1
+#          container_name: nodeexporter
+#          volumes:
+#            - /proc:/host/proc:ro
+#            - /sys:/host/sys:ro
+#            - /:/rootfs:ro
+#            - /var/lib/node_exporter:/var/lib/node_exporter
+#          ansible.builtin.command:
+#            - '--path.procfs=/host/proc'
+#            - '--path.rootfs=/rootfs'
+#            - '--path.sysfs=/host/sys'
+#            - '--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|etc)($$|/)'
+#            - '--collector.systemd'
+#            - '--collector.processes'
+#            - '--collector.textfile.directory=/var/lib/node_exporter'
+#          restart: unless-stopped
+#          expose:
+#            - 9100
+#          networks:
+#            - watch-net
+#          labels:
+#            container_group: "sudowatch"
+
+#        cadvisor:
+#          image: gcr.io/cadvisor/cadvisor:v0.38.6
+#          container_name: cadvisor
+#          volumes:
+#            - /:/rootfs:ro
+#            - /var/run:/var/run:rw
+#            - /sys:/sys:ro
+#            - /var/lib/docker:/var/lib/docker:ro
+#            - /cgroup:/cgroup:ro
+#            restart: unless-stopped
+#          ansible.builtin.command:
+#            - '-housekeeping_interval=10s'
+#            - '-docker_only=true'
+#          expose:
+#            - 8080
+#          networks:
+#            - watch-net
+#          labels:
+#            container_group: "sudowatch"
+#  register: output
+#  tags:
+#    - sudowatch
+#    - nodeexporter
+#    - prometheus
+#    - nodeexporter-collector
+
+# - name: Verify if the container is up
+#   assert:
+#     that:
+#       - "prometheus.prometheus.state.running"
+#   tags:
+#     - prometheus
+
+- name: Install Node exporter Collector scripts
+  git:
+    repo: https://github.com/prometheus-community/node-exporter-textfile-collector-scripts
+    dest: /sudo/node-exporter-textfile-collector-scripts
+    version: master
+    update: yes
+  tags:
+    - sudowatch
+    - nodeexporter-collector
+
+- name: Creates a cron file for node-reboot under /etc/cron.d
+  ansible.builtin.cron:
+    name: node-reboot
+    weekday: "*"
+    minute: "0"
+    hour: "*"
+    user: root
+    job: "/sudo/node-exporter-textfile-collector-scripts/apt.sh | sponge /var/lib/node_exporter/directory_size.prom    "
+    cron_file: node-reboot
+  tags:
+    - sudowatch
+    - nodeexporter-collector

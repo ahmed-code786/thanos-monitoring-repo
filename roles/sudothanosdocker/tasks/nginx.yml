@@ -1,0 +1,46 @@
+---
+
+- name: Create Nginx and Lets Encrypt configuration Directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: '101'
+    group: '101'
+  loop:
+    - /sudo/nginx
+    - /sudo/nginx/etc
+    - /sudo/nginx/etc/certs
+    - /sudo/nginx/etc/vhost.d
+    - /sudo/nginx/html
+    - /sudo/nginx/etc/htpasswd
+    - /sudo/acmesh
+  tags:
+    - nginx
+
+- name: Copy nginx-compose.yml to server
+  copy:
+    src: nginx-compose.yml
+    dest: /srv/monitoring/sudowatch/nginx-compose.yml
+  when: enable_nginx
+
+- name: Start Nginx Services
+  community.docker.docker_compose_v2:
+    project_src: /srv/monitoring/sudowatch
+    files:
+      - nginx-compose.yml
+    state: present
+  when: not nginx_lets_encrypt
+  tags:
+    - nginx
+
+- name: Start Nginx + Letsencrypt Services
+  community.docker.docker_compose_v2:
+    project_src: /srv/monitoring/sudowatch
+    files:
+      - nginx-compose-letsencrypt.yml
+    state: present
+  when:
+    - nginx_lets_encrypt
+  tags:
+    - nginx

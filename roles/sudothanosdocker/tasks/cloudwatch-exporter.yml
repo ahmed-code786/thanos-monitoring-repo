@@ -1,0 +1,32 @@
+#---
+
+#- name: Create Cloudwatch Exporter Configuration directory
+#  file:
+#    path: "{{ item }}"
+#    state: directory
+#    mode: '0755'
+#  loop:
+#    - /sudo/cloudwatch-exporter
+#    - /sudo/cloudwatch-exporter/etc
+
+#- name: Create Cloudwatch Exporter configuration file
+#  template:
+#    src: cloudwatch-exporter.yml.j2
+#    dest: /sudo/cloudwatch-exporter/etc/config.yml
+#    mode: '0644'
+#    force: no
+
+#- name: Copy cloudwatch-exporter-compose.yml to server
+#  copy:
+#    src: cloudwatch-exporter-compose.yml
+#    dest: /srv/monitoring/sudowatch/cloudwatch-exporter-compose.yml
+#  when: enable_cloudwatch_exporter
+
+#- name: Start Cloudwatch Exporter
+#  community.docker.docker_compose_v2:
+#    project_src: /srv/monitoring/sudowatch
+#    files:
+#      - cloudwatch-exporter-compose.yml
+#    state: present
+#  when: enable_cloudwatch_exporter
+

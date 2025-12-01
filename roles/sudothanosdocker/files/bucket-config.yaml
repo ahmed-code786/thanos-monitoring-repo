@@ -1,0 +1,7 @@
+type: S3
+config:
+  bucket: thanos-final-bucket
+  endpoint: s3.ap-southeast-1.amazonaws.com
+  region: ap-southeast-1
+  insecure: true
+prefix: "sudo-dev/"

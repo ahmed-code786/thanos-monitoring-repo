@@ -1,0 +1,53 @@
+---
+- name: Copy Thanos docker-compose file
+  ansible.builtin.copy:
+    src: thanos-compose.yml
+    dest: /srv/monitoring/thanos-compose.yml
+    mode: 0644
+
+- name: Deploy Thanos + Prometheus stack
+  community.docker.docker_compose_v2:
+    project_src: /srv/monitoring/
+    files:
+      - thanos-compose.yml
+    state: present
+
+- name: Copy Thanos bucket config
+  ansible.builtin.copy:
+    src: files/bucket-config.yaml
+    dest: /srv/monitoring/thanos/bucket_config.yaml
+    mode: 0644
+
+- name: Create Prometheus config file
+  template:
+    src: templates/prometheus.yml.j2
+    dest: "/sudo/prometheus/etc/{{ item.name }}.yml"
+    mode: '0644'
+  loop: "{{ prometheus_targets }}"
+  loop_control:
+    label: "{{ item.name }}"
+  vars:
+    prometheus_self_target: "{{ item.self_target }}"
+    thanos_sidecar: "{{ item.sidecar }}"
+
+- name: Change ownership of Prometheus data volumes
+  become: true
+  ansible.builtin.command:
+    cmd: "chown -R nobody:nogroup /var/lib/docker/volumes/monitoring_prometheus{{ item }}_data/_data"
+  loop:
+    - 1
+    - 2
+    - 3
+    - 4
+  ignore_errors: yes
+
+- name: Change permissions of Prometheus data volumes
+  become: true
+  ansible.builtin.command:
+    cmd: "chmod -R 755 /var/lib/docker/volumes/monitoring_prometheus{{ item }}_data/_data"
+  loop:
+    - 1
+    - 2
+    - 3
+    - 4
+  ignore_errors: yes

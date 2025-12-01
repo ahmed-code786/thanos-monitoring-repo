@@ -1,0 +1,21 @@
+---
+# handlers file for sudo.sudo-watch-docker
+
+- name: Restart grafana
+  ansible.builtin.command: docker restart grafana
+
+
+- name: Restart Prometheus
+  ansible.builtin.command: docker restart prometheus
+
+- name: Restart Nginx
+  ansible.builtin.command: docker restart nginx-proxy
+
+- name: Restart Alertmanager
+  ansible.builtin.command: docker restart alertmanager
+
+- name: Restart Docker
+  ansible.builtin.service:
+    name: docker
+    state: restarted
+    enabled: true

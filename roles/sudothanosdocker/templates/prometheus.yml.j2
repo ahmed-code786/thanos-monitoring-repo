@@ -1,0 +1,97 @@
+global:
+  # How frequently to scrape targets by default.
+  scrape_interval: 30s
+
+  # How long until a scrape request times out.
+  #scrape_timeout: 10s
+
+  # How frequently to evaluate rules.
+  evaluation_interval: 30s
+
+  # Attach these labels to any time series or alerts when communicating with
+  # external systems (federation, remote storage, Alertmanager).
+  external_labels:
+      account: sudo-dev
+      instance: ansible-test
+
+# Rule files specifies a list of globs. Rules and alerts are read from
+# all matching files.
+rule_files:
+  - "rules/*.rules"
+
+# Scrape configurations
+scrape_configs:
+
+  # Default Prometheus scrape
+  - job_name: prometheus
+    scrape_interval: 10s
+    static_configs:
+    - targets:
+        - "{{ prometheus_self_target }}"
+
+   # Thanos Targets To Scrape
+  - job_name: thanos
+    scrape_interval: 30s
+    static_configs:
+    - targets:
+      - {{ thanos_sidecar }}
+
+  # Node Exporter
+  - job_name: nodeexporter
+    scrape_interval: 5s
+    static_configs:
+    - labels:
+        instanceLabel: prometheus.sudo.watch
+        source: nodeexporter
+      targets:
+      - nodeexporter:9100
+    relabel_configs:
+    - source_labels: [instanceLabel]
+      target_label: instance
+
+  # cAdvisor
+#  - job_name: cadvisor
+#    scrape_interval: 5s
+#    static_configs:
+#    - labels:
+#        instanceLabel: prometheus.sudo.watch
+#        source: cadvisor
+#      targets:
+#      - cadvisor:8080
+#    relabel_configs:
+#    - source_labels: [instanceLabel]
+#      target_label: instance
+
+  # Remote Node Exporter (static target)
+  - job_name: node_exporter
+    static_configs:
+    - targets:
+      - localhost:9100
+
+  {% if enable_yace %}
+  # YACE metrics
+  - job_name: yace
+    metrics_path: /metrics
+    static_configs:
+    - targets:
+      - yace:5000
+  {% endif %}
+
+  {% if enable_pushgateway %}
+  # Pushgateway
+  - job_name: 'pushgateway'
+    scrape_interval: 10s
+    honor_labels: true
+    static_configs:
+      - targets: ['pushgateway:9091']
+  {% endif %}
+
+{% if enable_alertmanager %}
+# Alertmanager
+alerting:
+  alertmanagers:
+  - scheme: http
+    static_configs:
+    - targets:
+      - 'alertmanager:9093'
+{% endif %}

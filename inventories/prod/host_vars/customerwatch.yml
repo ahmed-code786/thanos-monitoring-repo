@@ -1,0 +1,13 @@
+yace_configuration_template: yace.yml.j2
+
+prometheus_scrape_configs:
+  - job_name: 'node_exporter'
+    static_configs:
+      - targets: ['localhost:9100']
+
+prom_host: "prom-server"  # or whatever hostname you want
+domain: "localhost"
+prom_password: 'jlsdjkf23'
+prom_environment:
+  VIRTUAL_HOST: "{{ prom_host }}.{{ domain }}"
+  VIRTUAL_PORT: "9090"

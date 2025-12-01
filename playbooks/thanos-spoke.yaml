@@ -1,0 +1,66 @@
+---
+- name: Run using a project directory
+  hosts: customerwatch
+  gather_facts: yes
+  become: yes
+  roles:
+    - role: sudothanosdocker
+      tags:
+        - sudowatch
+  tasks:
+#  - name: Create cert file
+#    copy:
+#      content: "{{ nginx_ssl_cert }}{{ ssl_ca_chain }}"
+#     dest: "/sudo/nginx/etc/certs/{{ prom_host }}.{{ domain }}.crt"
+#    tags:
+#      - certs
+
+#  - name: Create key file
+#    copy:
+#      content: "{{ nginx_ssl_key }}"
+#      dest: "/sudo/nginx/etc/certs/{{ prom_host }}.{{ domain }}.key"
+#    tags:
+#      - certs
+
+#  - name: Create cert file
+#    copy:
+#      content: "{{ nginx_ssl_cert }}{{ ssl_ca_chain }}"
+#      dest: "/sudo/nginx/etc/certs/{{ prom_host }}.{{ domain }}.crt"
+#    tags:
+#      - certs
+
+#  - name: Create key file
+#    copy:
+#      content: "{{ nginx_ssl_key }}"
+#      dest: "/sudo/nginx/etc/certs/{{ prom_host }}.{{ domain }}.key"
+#    tags:
+#      - certs
+
+  # - name: Create client ssl verify cert
+  #   copy:
+  #     state: absent
+  #     content: "{{ ssl_ca_chain }}"
+  #     dest: /sudo/nginx/etc/certs/sudo.watch.clientverity.pem
+
+  # - name: Copy CA Cert
+  #   copy:
+  #     state: absent
+  #     content: "{{ ssl_ca_chain }}"
+  #     dest: /etc/ssl/certs/sudo.watch.ca.pem
+#TODO: Blackbox and prometheus restart on blacbkbox configuration change
+
+  - name: Create ssl client verify configuration
+    copy:
+      content: |
+        ssl_verify_client off;
+      dest: "/sudo/nginx/etc/vhost.d/{{ prom_host }}.{{ domain }}"
+  - name: Create ssl client verify configuration
+    htpasswd:
+      path: "/sudo/nginx/etc/htpasswd/{{ prom_host }}.{{ domain }}"
+      name: sudowatch
+      password: "{{ prom_password }}"
+  - name: Create ssl client verify configuration
+    htpasswd:
+      path: "/sudo/nginx/etc/htpasswd/alertmanager.{{ domain }}"
+      name: sudowatch
+      password: "{{ prom_password }}"
